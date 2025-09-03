@@ -196,7 +196,7 @@ elseif ($akses == 'Admin Gudang') { ?>
         </div>
     </li>
 
-    <!-- Lokasi Rak (submenu with rack and basket management) -->
+   
     <li class="nav-item submenu <?= in_array($module, ['lokasi_rak','rak','keranjang','form_entri_lokasi_rak','form_ubah_lokasi_rak','form_entri_rak','form_ubah_rak','form_entri_keranjang','form_ubah_keranjang']) ? 'active' : '' ?>">
         <a data-toggle="collapse" href="#lokasi_admin" <?= in_array($module, ['lokasi_rak','rak','keranjang']) ? '' : 'class="collapsed"' ?>>
             <i class="fas fa-map-marker-alt"></i>

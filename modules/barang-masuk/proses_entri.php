@@ -20,6 +20,8 @@ else {
     $barang        = mysqli_real_escape_string($mysqli, $_POST['barang']);
     $jumlah        = mysqli_real_escape_string($mysqli, $_POST['jumlah']);
     $serial_number = isset($_POST['serial_number']) ? mysqli_real_escape_string($mysqli, trim($_POST['serial_number'])) : '';
+    $id_rak        = isset($_POST['id_rak']) && !empty($_POST['id_rak']) ? mysqli_real_escape_string($mysqli, $_POST['id_rak']) : null;
+    $id_keranjang  = isset($_POST['id_keranjang']) && !empty($_POST['id_keranjang']) ? mysqli_real_escape_string($mysqli, $_POST['id_keranjang']) : null;
 
     // ubah format tanggal menjadi Tahun-Bulan-Hari (Y-m-d) sebelum disimpan ke database
     $tanggal_masuk = date('Y-m-d', strtotime($tanggal));
@@ -33,9 +35,19 @@ else {
     }
 
     // sql statement untuk insert data ke tabel "tbl_barang_masuk"
-    $insert = mysqli_query($mysqli, "INSERT INTO tbl_barang_masuk(id_transaksi, tanggal, barang, serial_number, jumlah) 
-                                     VALUES('$id_transaksi', '$tanggal_masuk', '$barang', '$serial_number', '$jumlah')")
-                                     or die('Ada kesalahan pada query insert : ' . mysqli_error($mysqli));
+    if ($id_rak && $id_keranjang) {
+      $insert = mysqli_query($mysqli, "INSERT INTO tbl_barang_masuk(id_transaksi, tanggal, barang, serial_number, jumlah, id_rak, id_keranjang) 
+                                       VALUES('$id_transaksi', '$tanggal_masuk', '$barang', '$serial_number', '$jumlah', '$id_rak', '$id_keranjang')")
+                                       or die('Ada kesalahan pada query insert : ' . mysqli_error($mysqli));
+    } elseif ($id_rak) {
+      $insert = mysqli_query($mysqli, "INSERT INTO tbl_barang_masuk(id_transaksi, tanggal, barang, serial_number, jumlah, id_rak) 
+                                       VALUES('$id_transaksi', '$tanggal_masuk', '$barang', '$serial_number', '$jumlah', '$id_rak')")
+                                       or die('Ada kesalahan pada query insert : ' . mysqli_error($mysqli));
+    } else {
+      $insert = mysqli_query($mysqli, "INSERT INTO tbl_barang_masuk(id_transaksi, tanggal, barang, serial_number, jumlah) 
+                                       VALUES('$id_transaksi', '$tanggal_masuk', '$barang', '$serial_number', '$jumlah')")
+                                       or die('Ada kesalahan pada query insert : ' . mysqli_error($mysqli));
+    }
     
     // jika proses insert berhasil
     if ($insert) {

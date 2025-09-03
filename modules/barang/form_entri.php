@@ -163,6 +163,32 @@ else { ?>
                 </select>
                 <div class="invalid-feedback">Satuan tidak boleh kosong.</div>
               </div>
+
+              <div class="form-group">
+                <label>Lokasi Rak</label>
+                <select name="id_rak" id="id_rak" class="form-control chosen-select" autocomplete="off" onchange="loadKeranjang()">
+                  <option selected disabled value="">-- Pilih Rak --</option>
+                  <?php
+                  // sql statement untuk menampilkan data dari tabel "tbl_rak"
+                  $query_rak = mysqli_query($mysqli, "SELECT * FROM tbl_rak ORDER BY nama_rak ASC")
+                                            or die('Ada kesalahan pada query tampil data : ' . mysqli_error($mysqli));
+                  // ambil data hasil query
+                  while ($data_rak = mysqli_fetch_assoc($query_rak)) {
+                    // tampilkan data
+                    echo "<option value='$data_rak[id_rak]' data-lokasi='$data_rak[lokasi]'>$data_rak[nama_rak] - $data_rak[lokasi]</option>";
+                  }
+                  ?>
+                </select>
+                <small class="form-text text-muted">Pilih rak untuk penempatan barang</small>
+              </div>
+
+              <div class="form-group">
+                <label>Keranjang</label>
+                <select name="id_keranjang" id="id_keranjang" class="form-control chosen-select" autocomplete="off">
+                  <option selected disabled value="">-- Pilih Rak Terlebih Dahulu --</option>
+                </select>
+                <small class="form-text text-muted">Pilih keranjang dalam rak yang dipilih</small>
+              </div>
             </div>
             <div class="col-md-5 ml-auto">
               <div class="form-group">
@@ -651,5 +677,61 @@ else { ?>
     $(document).ready(function() {
       detectBrowserCapabilities();
     });
+
+    // Function to load keranjang based on selected rak
+    function loadKeranjang() {
+      var idRak = $('#id_rak').val();
+      
+      if (idRak) {
+        $.ajax({
+          url: 'modules/barang/get_keranjang.php',
+          type: 'POST',
+          data: { id_rak: idRak },
+          dataType: 'json',
+          success: function(response) {
+            var options = '<option selected disabled value="">-- Pilih Keranjang --</option>';
+            
+            if (response.success && response.data.length > 0) {
+              $.each(response.data, function(index, keranjang) {
+                options += '<option value="' + keranjang.id_keranjang + '">' + 
+                          keranjang.nama_keranjang + ' (' + keranjang.kondisi + ')' + '</option>';
+              });
+            } else {
+              options += '<option disabled value="">-- Tidak ada keranjang tersedia --</option>';
+            }
+            
+            // Destroy existing chosen instance if it exists
+            if ($('#id_keranjang').hasClass('chosen-select')) {
+              $('#id_keranjang').chosen('destroy');
+            }
+            
+            // Update options
+            $('#id_keranjang').html(options);
+            
+            // Reinitialize chosen
+            $('#id_keranjang').addClass('chosen-select').chosen({
+              width: '100%',
+              placeholder_text_single: '-- Pilih Keranjang --'
+            });
+          },
+          error: function() {
+            showAlert('danger', 'Error loading keranjang data');
+          }
+        });
+      } else {
+        // Destroy existing chosen instance if it exists
+        if ($('#id_keranjang').hasClass('chosen-select')) {
+          $('#id_keranjang').chosen('destroy');
+        }
+        
+        $('#id_keranjang').html('<option selected disabled value="">-- Pilih Rak Terlebih Dahulu --</option>');
+        
+        // Reinitialize chosen
+        $('#id_keranjang').addClass('chosen-select').chosen({
+          width: '100%',
+          placeholder_text_single: '-- Pilih Rak Terlebih Dahulu --'
+        });
+      }
+    }
   </script>
 <?php } ?>

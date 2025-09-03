@@ -80,6 +80,8 @@ function getHariIndonesia($tanggal) {
     <th class="text-center">Foto</th>
     <th class="text-center">Jumlah Masuk</th>
     <th class="text-center">Satuan</th>
+    <th class="text-center">Lokasi Rak</th>
+    <th class="text-center">Keranjang</th>
     <th class="text-center">Aksi</th>
   </tr>
 </thead>
@@ -89,10 +91,13 @@ function getHariIndonesia($tanggal) {
               $query = mysqli_query($mysqli, "
 
   SELECT a.id_transaksi, a.tanggal, a.barang AS id_barang, a.jumlah, a.serial_number as transaction_serial_number,
-    b.nama_barang, b.foto, b.serial_number as barang_serial_number, c.nama_satuan
+    b.nama_barang, b.foto, b.serial_number as barang_serial_number, c.nama_satuan,
+    r.nama_rak, r.lokasi as lokasi_rak, k.nama_keranjang, k.kondisi as kondisi_keranjang
   FROM tbl_barang_masuk AS a
   INNER JOIN tbl_barang AS b ON a.barang = b.id_barang
   INNER JOIN tbl_satuan AS c ON b.satuan = c.id_satuan
+  LEFT JOIN tbl_rak AS r ON a.id_rak = r.id_rak
+  LEFT JOIN tbl_keranjang AS k ON a.id_keranjang = k.id_keranjang
   ORDER BY a.id_transaksi DESC
 ") or die('Ada kesalahan pada query tampil data: ' . mysqli_error($mysqli));
 
@@ -146,6 +151,31 @@ function getHariIndonesia($tanggal) {
       </td>
       <td class="text-right"><?php echo number_format($data['jumlah'], 0, '', '.'); ?></td>
       <td class="text-center"><?php echo $data['nama_satuan']; ?></td>
+      <td class="text-center">
+        <?php 
+        if (!empty($data['nama_rak'])) {
+          echo htmlspecialchars($data['nama_rak']);
+          if (!empty($data['lokasi_rak'])) {
+            echo '<br><small class="text-muted">' . htmlspecialchars($data['lokasi_rak']) . '</small>';
+          }
+        } else {
+          echo '<span class="text-muted">-</span>';
+        }
+        ?>
+      </td>
+      <td class="text-center">
+        <?php 
+        if (!empty($data['nama_keranjang'])) {
+          echo htmlspecialchars($data['nama_keranjang']);
+          if (!empty($data['kondisi_keranjang'])) {
+            $kondisi_class = $data['kondisi_keranjang'] == 'Baik' ? 'success' : ($data['kondisi_keranjang'] == 'Rusak' ? 'danger' : 'warning');
+            echo '<br><span class="badge badge-' . $kondisi_class . ' badge-sm">' . htmlspecialchars($data['kondisi_keranjang']) . '</span>';
+          }
+        } else {
+          echo '<span class="text-muted">-</span>';
+        }
+        ?>
+      </td>
       <td class="text-center">
         <a href="modules/barang-masuk/proses_hapus.php?id=<?php echo $data['id_transaksi']; ?>" onclick="return confirm('Anda yakin ingin menghapus data barang masuk <?php echo $data['id_transaksi']; ?>?')" class="btn btn-icon btn-round btn-danger btn-sm" data-toggle="tooltip" data-placement="top" title="Hapus">
           <i class="fas fa-trash fa-sm"></i>

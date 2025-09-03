@@ -133,6 +133,42 @@ else { ?>
                 <label>Sisa Stok <span class="text-danger">*</span></label>
                 <input type="text" id="sisa" name="sisa" class="form-control" readonly>
               </div>
+
+              <div class="form-group">
+                <label>Lokasi Rak <small class="text-muted">(Otomatis dari Barang Masuk)</small></label>
+                <div class="d-flex align-items-center">
+                  <select name="id_rak" id="id_rak" class="form-control chosen-select" autocomplete="off" onchange="loadKeranjangKeluar()" disabled>
+                    <option selected disabled value="">-- Akan diisi otomatis --</option>
+                    <?php
+                    // sql statement untuk menampilkan data dari tabel "tbl_rak"
+                    $query_rak = mysqli_query($mysqli, "SELECT * FROM tbl_rak ORDER BY nama_rak ASC")
+                                              or die('Ada kesalahan pada query tampil data : ' . mysqli_error($mysqli));
+                    // ambil data hasil query
+                    while ($data_rak = mysqli_fetch_assoc($query_rak)) {
+                      // tampilkan data
+                      echo "<option value='$data_rak[id_rak]' data-lokasi='$data_rak[lokasi]'>$data_rak[nama_rak] - $data_rak[lokasi]</option>";
+                    }
+                    ?>
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-secondary ml-2" id="btn_manual_rak" onclick="enableManualRak()" title="Ubah Manual">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                </div>
+                <small class="form-text text-muted">Lokasi diambil dari transaksi barang masuk terakhir</small>
+              </div>
+
+              <div class="form-group">
+                <label>Keranjang <small class="text-muted">(Otomatis dari Barang Masuk)</small></label>
+                <div class="d-flex align-items-center">
+                  <select name="id_keranjang" id="id_keranjang" class="form-control chosen-select" autocomplete="off" disabled>
+                    <option selected disabled value="">-- Akan diisi otomatis --</option>
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-secondary ml-2" id="btn_manual_keranjang" onclick="enableManualKeranjang()" title="Ubah Manual">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                </div>
+                <small class="form-text text-muted">Keranjang diambil dari transaksi barang masuk terakhir</small>
+              </div>
             </div>
           </div>
         </div>
@@ -218,6 +254,71 @@ else { ?>
             }
           }
         });
+        
+        // Auto-populate location from latest barang masuk
+        $.ajax({
+          type: "GET",
+          url: "modules/barang-keluar/get_location_from_masuk.php",
+          data: {id_barang: id_barang},
+          dataType: "JSON",
+          success: function(result) {
+            if (result.success && result.data) {
+              // Set rak
+              $('#id_rak').val(result.data.id_rak);
+              $('#id_rak').prop('disabled', false);
+              $('#id_rak').trigger('chosen:updated');
+              
+              // Set keranjang
+              var keranjangOption = '<option value="' + result.data.id_keranjang + '" selected>' + 
+                                   result.data.nama_keranjang + ' (' + result.data.kondisi_keranjang + ')' + '</option>';
+              $('#id_keranjang').html(keranjangOption);
+              $('#id_keranjang').prop('disabled', false);
+              $('#id_keranjang').trigger('chosen:updated');
+              
+              // Show success message
+              $('#pesan').html('<div class="alert alert-notify alert-info alert-dismissible fade show" role="alert">' +
+                              '<span data-notify="icon" class="fas fa-info"></span>' +
+                              '<span data-notify="title" class="text-info">Info!</span> ' +
+                              '<span data-notify="message">Lokasi otomatis diambil dari barang masuk: ' + 
+                              result.data.nama_rak + ' → ' + result.data.nama_keranjang + '</span>' +
+                              '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
+                              '<span aria-hidden="true">&times;</span></button></div>');
+            } else {
+              // Reset location fields
+              $('#id_rak').val('');
+              $('#id_rak').prop('disabled', true);
+              $('#id_rak').trigger('chosen:updated');
+              
+              $('#id_keranjang').html('<option selected disabled value="">-- Tidak ada data lokasi --</option>');
+              $('#id_keranjang').prop('disabled', true);
+              $('#id_keranjang').trigger('chosen:updated');
+              
+              // Show warning message
+              $('#pesan').html('<div class="alert alert-notify alert-warning alert-dismissible fade show" role="alert">' +
+                              '<span data-notify="icon" class="fas fa-exclamation-triangle"></span>' +
+                              '<span data-notify="title" class="text-warning">Peringatan!</span> ' +
+                              '<span data-notify="message">Tidak ditemukan data lokasi dari barang masuk. Silakan pilih lokasi secara manual.</span>' +
+                              '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
+                              '<span aria-hidden="true">&times;</span></button></div>');
+              
+              // Enable manual selection
+              $('#id_rak').prop('disabled', false);
+              $('#id_rak').trigger('chosen:updated');
+            }
+          },
+          error: function() {
+            // Enable manual selection on error
+            $('#id_rak').prop('disabled', false);
+            $('#id_rak').trigger('chosen:updated');
+            
+            $('#pesan').html('<div class="alert alert-notify alert-warning alert-dismissible fade show" role="alert">' +
+                            '<span data-notify="icon" class="fas fa-exclamation-triangle"></span>' +
+                            '<span data-notify="title" class="text-warning">Peringatan!</span> ' +
+                            '<span data-notify="message">Gagal memuat data lokasi. Silakan pilih lokasi secara manual.</span>' +
+                            '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
+                            '<span aria-hidden="true">&times;</span></button></div>');
+          }
+        });
       });
 
       // Handle serial number selection
@@ -297,5 +398,61 @@ else { ?>
         }
       });
     });
+
+    // Function to load keranjang based on selected rak for barang keluar
+    function loadKeranjangKeluar() {
+      var idRak = $('#id_rak').val();
+      
+      if (idRak) {
+        $.ajax({
+          url: 'modules/barang/get_keranjang.php',
+          type: 'POST',
+          data: { id_rak: idRak },
+          dataType: 'json',
+          success: function(response) {
+            var options = '<option selected disabled value="">-- Pilih Keranjang --</option>';
+            
+            if (response.success && response.data.length > 0) {
+              $.each(response.data, function(index, keranjang) {
+                options += '<option value="' + keranjang.id_keranjang + '">' + 
+                          keranjang.nama_keranjang + ' (' + keranjang.kondisi + ')' + '</option>';
+              });
+            } else {
+              options += '<option disabled value="">-- Tidak ada keranjang tersedia --</option>';
+            }
+            
+            $('#id_keranjang').html(options);
+            $('#id_keranjang').trigger('chosen:updated'); // Update chosen dropdown
+          },
+          error: function() {
+            $('#id_keranjang').html('<option selected disabled value="">-- Error loading data --</option>');
+            $('#id_keranjang').trigger('chosen:updated');
+          }
+        });
+      } else {
+        $('#id_keranjang').html('<option selected disabled value="">-- Pilih Rak Terlebih Dahulu --</option>');
+        $('#id_keranjang').trigger('chosen:updated');
+      }
+    }
+
+    // Function to enable manual rack selection
+    function enableManualRak() {
+      $('#id_rak').prop('disabled', false);
+      $('#id_rak').trigger('chosen:updated');
+      $('#btn_manual_rak').hide();
+      $('#pesan').html('<div class="alert alert-notify alert-info alert-dismissible fade show" role="alert">' +
+                      '<span data-notify="icon" class="fas fa-info"></span>' +
+                      '<span data-notify="title" class="text-info">Info!</span> ' +
+                      '<span data-notify="message">Mode manual diaktifkan. Anda dapat memilih rak secara manual.</span>' +
+                      '<button type="button" class="close" data-dismiss="alert" aria-label="Close">' +
+                      '<span aria-hidden="true">&times;</span></button></div>');
+    }
+
+    // Function to enable manual basket selection
+    function enableManualKeranjang() {
+      $('#id_keranjang').prop('disabled', false);
+      $('#id_keranjang').trigger('chosen:updated');
+      $('#btn_manual_keranjang').hide();
+    }
   </script>
 <?php } ?>

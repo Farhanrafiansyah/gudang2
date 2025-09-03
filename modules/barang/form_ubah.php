@@ -12,10 +12,16 @@ else {
     // ambil data GET dari tombol ubah
     $id_barang = $_GET['id'];
 
-    // sql statement untuk menampilkan data dari tabel "tbl_barang", tabel "tbl_jenis", dan tabel "tbl_satuan" berdasarkan "id_barang"
-    $query = mysqli_query($mysqli, "SELECT a.id_barang, a.nama_barang, a.jenis, a.stok_minimum, a.stok, a.satuan, a.foto, b.nama_jenis, c.nama_satuan
-                                    FROM tbl_barang as a INNER JOIN tbl_jenis as b INNER JOIN tbl_satuan as c 
-                                    ON a.jenis=b.id_jenis AND a.satuan=c.id_satuan 
+    // sql statement untuk menampilkan data dari tabel "tbl_barang" dengan join ke tabel "tbl_jenis", "tbl_satuan", "tbl_rak", dan "tbl_keranjang" berdasarkan "id_barang"
+    $query = mysqli_query($mysqli, "SELECT a.id_barang, a.nama_barang, a.jenis, a.stok_minimum, a.stok, a.satuan, a.foto, a.id_rak, a.id_keranjang,
+                                           b.nama_jenis, c.nama_satuan, 
+                                           r.nama_rak, r.lokasi as lokasi_rak,
+                                           k.nama_keranjang, k.kondisi as kondisi_keranjang
+                                    FROM tbl_barang as a 
+                                    INNER JOIN tbl_jenis as b ON a.jenis=b.id_jenis 
+                                    INNER JOIN tbl_satuan as c ON a.satuan=c.id_satuan 
+                                    LEFT JOIN tbl_rak as r ON a.id_rak=r.id_rak
+                                    LEFT JOIN tbl_keranjang as k ON a.id_keranjang=k.id_keranjang
                                     WHERE a.id_barang='$id_barang'")
                                     or die('Ada kesalahan pada query tampil data : ' . mysqli_error($mysqli));
     // ambil data hasil query
@@ -107,6 +113,40 @@ else {
                 </select>
                 <div class="invalid-feedback">Satuan tidak boleh kosong.</div>
               </div>
+
+              <div class="form-group">
+                <label>Lokasi Rak</label>
+                <select name="id_rak" id="id_rak" class="form-control chosen-select" autocomplete="off" onchange="loadKeranjang()">
+                  <?php if (!empty($data['id_rak'])) { ?>
+                    <option value="<?php echo $data['id_rak']; ?>"><?php echo htmlspecialchars($data['nama_rak'] . ' - ' . $data['lokasi_rak']); ?></option>
+                  <?php } ?>
+                  <option selected disabled value="">-- Pilih Rak --</option>
+                  <?php
+                  // sql statement untuk menampilkan data dari tabel "tbl_rak"
+                  $query_rak = mysqli_query($mysqli, "SELECT * FROM tbl_rak ORDER BY nama_rak ASC")
+                                            or die('Ada kesalahan pada query tampil data : ' . mysqli_error($mysqli));
+                  // ambil data hasil query
+                  while ($data_rak = mysqli_fetch_assoc($query_rak)) {
+                    // tampilkan data jika tidak sama dengan data saat ini
+                    if ($data_rak['id_rak'] != $data['id_rak']) {
+                      echo "<option value='$data_rak[id_rak]' data-lokasi='$data_rak[lokasi]'>$data_rak[nama_rak] - $data_rak[lokasi]</option>";
+                    }
+                  }
+                  ?>
+                </select>
+                <small class="form-text text-muted">Pilih rak untuk penempatan barang</small>
+              </div>
+
+              <div class="form-group">
+                <label>Keranjang</label>
+                <select name="id_keranjang" id="id_keranjang" class="form-control chosen-select" autocomplete="off">
+                  <?php if (!empty($data['id_keranjang'])) { ?>
+                    <option value="<?php echo $data['id_keranjang']; ?>"><?php echo htmlspecialchars($data['nama_keranjang'] . ' (' . $data['kondisi_keranjang'] . ')'); ?></option>
+                  <?php } ?>
+                  <option selected disabled value="">-- Pilih Rak Terlebih Dahulu --</option>
+                </select>
+                <small class="form-text text-muted">Pilih keranjang dalam rak yang dipilih</small>
+              </div>
             </div>
             <div class="col-md-5 ml-auto">
               <div class="form-group">
@@ -150,6 +190,11 @@ else {
 
   <script type="text/javascript">
     $(document).ready(function() {
+      // Load keranjang based on current rak selection
+      <?php if (!empty($data['id_rak'])) { ?>
+        loadKeranjang();
+      <?php } ?>
+      
       // validasi file dan preview file sebelum diunggah
       $('#foto').change(function() {
         // mengambil value dari file
@@ -196,5 +241,87 @@ else {
         }
       });
     });
+    
+    // Function to load keranjang based on selected rak
+    function loadKeranjang() {
+      var idRak = $('#id_rak').val();
+      var currentKeranjang = <?php echo json_encode($data['id_keranjang']); ?>;
+      
+      if (idRak) {
+        $.ajax({
+          url: 'modules/barang/get_keranjang.php',
+          type: 'POST',
+          data: { id_rak: idRak },
+          dataType: 'json',
+          success: function(response) {
+            var options = '';
+            
+            // Add current selection first if it exists
+            if (currentKeranjang && response.success) {
+              var found = false;
+              $.each(response.data, function(index, keranjang) {
+                if (keranjang.id_keranjang == currentKeranjang) {
+                  options += '<option value="' + keranjang.id_keranjang + '" selected>' + 
+                            keranjang.nama_keranjang + ' (' + keranjang.kondisi + ')' + '</option>';
+                  found = true;
+                }
+              });
+              
+              if (!found) {
+                options += '<option value="' + currentKeranjang + '" selected><?php echo htmlspecialchars($data['nama_keranjang']); ?> (Current)</option>';
+              }
+            }
+            
+            options += '<option disabled value="">-- Pilih Keranjang --</option>';
+            
+            if (response.success && response.data.length > 0) {
+              $.each(response.data, function(index, keranjang) {
+                if (keranjang.id_keranjang != currentKeranjang) {
+                  options += '<option value="' + keranjang.id_keranjang + '">' + 
+                            keranjang.nama_keranjang + ' (' + keranjang.kondisi + ')' + '</option>';
+                }
+              });
+            } else {
+              options += '<option disabled value="">-- Tidak ada keranjang tersedia --</option>';
+            }
+            
+            // Destroy existing chosen instance if it exists
+            if ($('#id_keranjang').hasClass('chosen-select')) {
+              $('#id_keranjang').chosen('destroy');
+            }
+            
+            // Update options
+            $('#id_keranjang').html(options);
+            
+            // Reinitialize chosen
+            $('#id_keranjang').addClass('chosen-select').chosen({
+              width: '100%',
+              placeholder_text_single: '-- Pilih Keranjang --'
+            });
+          },
+          error: function() {
+            $('#pesan').html('<div class="alert alert-notify alert-danger alert-dismissible fade show" role="alert"><span data-notify="icon" class="fas fa-times"></span><span data-notify="title" class="text-danger">Error!</span> <span data-notify="message">Error loading keranjang data</span><button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+          }
+        });
+      } else {
+        var options = '<option selected disabled value="">-- Pilih Rak Terlebih Dahulu --</option>';
+        if (currentKeranjang) {
+          options = '<option value="' + currentKeranjang + '" selected><?php echo htmlspecialchars($data['nama_keranjang']); ?> (Current)</option>' + options;
+        }
+        
+        // Destroy existing chosen instance if it exists
+        if ($('#id_keranjang').hasClass('chosen-select')) {
+          $('#id_keranjang').chosen('destroy');
+        }
+        
+        $('#id_keranjang').html(options);
+        
+        // Reinitialize chosen
+        $('#id_keranjang').addClass('chosen-select').chosen({
+          width: '100%',
+          placeholder_text_single: '-- Pilih Rak Terlebih Dahulu --'
+        });
+      }
+    }
   </script>
 <?php } ?>

@@ -20,6 +20,8 @@ else {
     $jenis              = mysqli_real_escape_string($mysqli, $_POST['jenis']);
     $stok_minimum       = mysqli_real_escape_string($mysqli, $_POST['stok_minimum']);
     $satuan             = mysqli_real_escape_string($mysqli, $_POST['satuan']);
+    $id_rak             = isset($_POST['id_rak']) && !empty($_POST['id_rak']) ? mysqli_real_escape_string($mysqli, $_POST['id_rak']) : null;
+    $id_keranjang       = isset($_POST['id_keranjang']) && !empty($_POST['id_keranjang']) ? mysqli_real_escape_string($mysqli, $_POST['id_keranjang']) : null;
 
     // ambil data file hasil submit dari form
     $nama_file          = $_FILES['foto']['name'];
@@ -34,10 +36,22 @@ else {
     // jika data foto tidak ada (foto tidak diubah)
     if (empty($nama_file)) {
       // sql statement untuk update data di tabel "tbl_barang" berdasarkan "id_barang"
-      $update = mysqli_query($mysqli, "UPDATE tbl_barang
-                                       SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan'
-                                       WHERE id_barang='$id_barang'")
-                                       or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+      if ($id_rak && $id_keranjang) {
+        $update = mysqli_query($mysqli, "UPDATE tbl_barang
+                                         SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan', id_rak='$id_rak', id_keranjang='$id_keranjang'
+                                         WHERE id_barang='$id_barang'")
+                                         or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+      } elseif ($id_rak) {
+        $update = mysqli_query($mysqli, "UPDATE tbl_barang
+                                         SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan', id_rak='$id_rak', id_keranjang=NULL
+                                         WHERE id_barang='$id_barang'")
+                                         or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+      } else {
+        $update = mysqli_query($mysqli, "UPDATE tbl_barang
+                                         SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan', id_rak=NULL, id_keranjang=NULL
+                                         WHERE id_barang='$id_barang'")
+                                         or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+      }
       // cek query
       // jika proses update berhasil
       if ($update) {
@@ -51,10 +65,22 @@ else {
       // jika file berhasil diunggah
       if (move_uploaded_file($tmp_file, $path)) {
         // sql statement untuk update data di tabel "tbl_barang" berdasarkan "id_barang"
-        $update = mysqli_query($mysqli, "UPDATE tbl_barang
-                                         SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan', foto='$nama_file_enkripsi'
-                                         WHERE id_barang='$id_barang'")
-                                         or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+        if ($id_rak && $id_keranjang) {
+          $update = mysqli_query($mysqli, "UPDATE tbl_barang
+                                           SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan', foto='$nama_file_enkripsi', id_rak='$id_rak', id_keranjang='$id_keranjang'
+                                           WHERE id_barang='$id_barang'")
+                                           or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+        } elseif ($id_rak) {
+          $update = mysqli_query($mysqli, "UPDATE tbl_barang
+                                           SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan', foto='$nama_file_enkripsi', id_rak='$id_rak', id_keranjang=NULL
+                                           WHERE id_barang='$id_barang'")
+                                           or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+        } else {
+          $update = mysqli_query($mysqli, "UPDATE tbl_barang
+                                           SET nama_barang='$nama_barang', jenis='$jenis', stok_minimum='$stok_minimum', satuan='$satuan', foto='$nama_file_enkripsi', id_rak=NULL, id_keranjang=NULL
+                                           WHERE id_barang='$id_barang'")
+                                           or die('Ada kesalahan pada query update : ' . mysqli_error($mysqli));
+        }
         // cek query
         // jika proses update berhasil
         if ($update) {

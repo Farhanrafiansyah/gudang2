@@ -108,18 +108,25 @@ if (basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
                 <th class="text-center" width="200">Nama Barang</th>
                 <th class="text-center" width="80">Stok</th>
                 <th class="text-center" width="100">Satuan</th>
+                <th class="text-center" width="150">Lokasi Rak</th>
+                <th class="text-center" width="120">Keranjang</th>
                 <th class="text-center" width="120">Foto</th>
                 <th class="text-center" width="150">Aksi</th>
               </tr>
             </thead>
             <tbody>
               <?php
-              // variabel untuk nomor urut tabel
+              
               $no = 1;
-              // sql statement untuk menampilkan data dari tabel "tbl_barang" dan tabel "tbl_satuan"
-              $query = mysqli_query($mysqli, "SELECT a.id_barang, a.serial_number, a.nama_barang, a.stok, a.satuan, a.foto, b.nama_satuan
-                                              FROM tbl_barang as a INNER JOIN tbl_satuan as b 
-                                              ON a.satuan=b.id_satuan 
+              
+              $query = mysqli_query($mysqli, "SELECT a.id_barang, a.serial_number, a.nama_barang, a.stok, a.satuan, a.foto, 
+                                                     b.nama_satuan, 
+                                                     r.nama_rak, r.lokasi as lokasi_rak,
+                                                     k.nama_keranjang, k.kondisi as kondisi_keranjang
+                                              FROM tbl_barang as a 
+                                              INNER JOIN tbl_satuan as b ON a.satuan = b.id_satuan 
+                                              LEFT JOIN tbl_rak as r ON a.id_rak = r.id_rak
+                                              LEFT JOIN tbl_keranjang as k ON a.id_keranjang = k.id_keranjang
                                               ORDER BY a.id_barang DESC")
                                               or die('Ada kesalahan pada query tampil data : ' . mysqli_error($mysqli));
               // ambil data hasil query
@@ -148,6 +155,22 @@ if (basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
                   <td><?php echo htmlspecialchars($data['nama_barang']); ?></td>
                   <td class="text-right"><?php echo number_format($data['stok']); ?></td>
                   <td class="text-center"><?php echo htmlspecialchars($data['nama_satuan']); ?></td>
+                  <td class="text-center">
+                    <?php if (!empty($data['nama_rak'])) { ?>
+                      <div style="font-weight: 600; color: #495057;"><?php echo htmlspecialchars($data['nama_rak']); ?></div>
+                      <small class="text-muted"><?php echo htmlspecialchars($data['lokasi_rak']); ?></small>
+                    <?php } else { ?>
+                      <span class="text-muted">-</span>
+                    <?php } ?>
+                  </td>
+                  <td class="text-center">
+                    <?php if (!empty($data['nama_keranjang'])) { ?>
+                      <div style="font-weight: 600; color: #495057;"><?php echo htmlspecialchars($data['nama_keranjang']); ?></div>
+                      <small class="text-muted">Kondisi: <?php echo htmlspecialchars($data['kondisi_keranjang']); ?></small>
+                    <?php } else { ?>
+                      <span class="text-muted">-</span>
+                    <?php } ?>
+                  </td>
                   <td class="text-center">
                     <?php if (!empty($data['foto']) && file_exists("images/" . $data['foto'])) { ?>
                       <img src="images/<?php echo $data['foto']; ?>" 

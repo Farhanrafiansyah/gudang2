@@ -128,6 +128,33 @@ else { ?>
                 <input type="text" id="serial_number" name="serial_number" class="form-control" autocomplete="off" placeholder="Masukkan serial number">
                 <small class="form-text text-muted">Isi serial number untuk item yang memerlukan tracking individual.</small>
               </div>
+
+              <!-- Location Fields -->
+              <div class="form-group">
+                <label>Lokasi Rak</label>
+                <select name="id_rak" id="id_rak" class="form-control chosen-select" autocomplete="off" onchange="loadKeranjang()">
+                  <option selected disabled value="">-- Pilih Rak --</option>
+                  <?php
+                  // sql statement untuk menampilkan data dari tabel "tbl_rak"
+                  $query_rak = mysqli_query($mysqli, "SELECT * FROM tbl_rak ORDER BY nama_rak ASC")
+                                            or die('Ada kesalahan pada query tampil data : ' . mysqli_error($mysqli));
+                  // ambil data hasil query
+                  while ($data_rak = mysqli_fetch_assoc($query_rak)) {
+                    // tampilkan data
+                    echo "<option value='$data_rak[id_rak]' data-lokasi='$data_rak[lokasi]'>$data_rak[nama_rak] - $data_rak[lokasi]</option>";
+                  }
+                  ?>
+                </select>
+                <small class="form-text text-muted">Pilih rak untuk penempatan barang</small>
+              </div>
+
+              <div class="form-group">
+                <label>Keranjang</label>
+                <select name="id_keranjang" id="id_keranjang" class="form-control chosen-select" autocomplete="off">
+                  <option selected disabled value="">-- Pilih Rak Terlebih Dahulu --</option>
+                </select>
+                <small class="form-text text-muted">Pilih keranjang dalam rak yang dipilih</small>
+              </div>
             </div>
           </div>
         </div>
@@ -214,5 +241,41 @@ else { ?>
         $('#total').val(total_stok);
       });
     });
+
+    // Function to load keranjang based on selected rak
+    function loadKeranjang() {
+      var idRak = $('#id_rak').val();
+      
+      if (idRak) {
+        $.ajax({
+          url: 'modules/barang/get_keranjang.php',
+          type: 'POST',
+          data: { id_rak: idRak },
+          dataType: 'json',
+          success: function(response) {
+            var options = '<option selected disabled value="">-- Pilih Keranjang --</option>';
+            
+            if (response.success && response.data.length > 0) {
+              $.each(response.data, function(index, keranjang) {
+                options += '<option value="' + keranjang.id_keranjang + '">' + 
+                          keranjang.nama_keranjang + ' (' + keranjang.kondisi + ')' + '</option>';
+              });
+            } else {
+              options += '<option disabled value="">-- Tidak ada keranjang tersedia --</option>';
+            }
+            
+            $('#id_keranjang').html(options);
+            $('#id_keranjang').trigger('chosen:updated'); // Update chosen dropdown
+          },
+          error: function() {
+            $('#id_keranjang').html('<option selected disabled value="">-- Error loading data --</option>');
+            $('#id_keranjang').trigger('chosen:updated');
+          }
+        });
+      } else {
+        $('#id_keranjang').html('<option selected disabled value="">-- Pilih Rak Terlebih Dahulu --</option>');
+        $('#id_keranjang').trigger('chosen:updated');
+      }
+    }
   </script>
 <?php } ?>

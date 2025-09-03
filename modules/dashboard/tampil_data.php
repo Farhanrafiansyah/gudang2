@@ -243,11 +243,11 @@
       }
       </script>
 
-      <!-- menampilkan informasi stok barang yang telah mencapai batas minimum -->
+      <!-- menampilkan informasi stok barang yang memiliki stok tersedia -->
       <div class="card">
         <div class="card-header">
           <!-- judul tabel -->
-          <div class="card-title"><i class="fas fa-info-circle mr-2"></i> Stok barang telah mencapai batas minimum</div>
+          <div class="card-title"><i class="fas fa-boxes mr-2"></i> Stok barang tersedia</div>
         </div>
         <div class="card-body">
   <div class="table-responsive">
@@ -272,8 +272,8 @@
                 FROM tbl_barang as a 
                 INNER JOIN tbl_jenis as b ON a.jenis=b.id_jenis 
                 INNER JOIN tbl_satuan as c ON a.satuan=c.id_satuan 
-                WHERE a.stok<=a.stok_minimum 
-                ORDER BY a.id_barang ASC")
+                WHERE a.stok > a.stok_minimum 
+                ORDER BY a.stok DESC, a.id_barang ASC")
                 or die('Ada kesalahan pada query tampil data : ' . mysqli_error($mysqli));
 
         while ($data = mysqli_fetch_assoc($query)) { ?>
@@ -297,7 +297,7 @@
             </td>
             <td width="200"><?php echo $data['nama_barang']; ?></td>
             <td width="150"><?php echo $data['nama_jenis']; ?></td>
-            <td width="70" class="text-right"><span class="badge badge-warning"><?php echo $data['stok']; ?></span></td>
+            <td width="70" class="text-right"><span class="badge badge-success"><?php echo $data['stok']; ?></span></td>
             <td width="70"><?php echo $data['nama_satuan']; ?></td>
           </tr>
         <?php } ?>

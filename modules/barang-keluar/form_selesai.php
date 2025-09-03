@@ -35,12 +35,15 @@ if (basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
             // ambil data transaksi dari database
             $query = "SELECT bk.id_transaksi, bk.tanggal, bk.barang, bk.jumlah, bk.jenis, bk.status, 
                              bk.tanggal_pengembalian, bk.kondisi, bk.catatan, bk.foto_pengembalian,
-                             bk.serial_number as transaksi_serial_number,
+                             bk.serial_number as transaksi_serial_number, bk.id_rak, bk.id_keranjang,
                              b.nama_barang, b.foto, b.id_barang, b.serial_number as barang_serial_number,
-                             s.nama_satuan
+                             s.nama_satuan, r.nama_rak, r.lokasi as lokasi_rak, 
+                             k.nama_keranjang, k.kondisi as kondisi_keranjang
                       FROM tbl_barang_keluar AS bk
                       LEFT JOIN tbl_barang AS b ON bk.barang = b.id_barang
                       LEFT JOIN tbl_satuan AS s ON b.satuan = s.id_satuan
+                      LEFT JOIN tbl_rak AS r ON bk.id_rak = r.id_rak
+                      LEFT JOIN tbl_keranjang AS k ON bk.id_keranjang = k.id_keranjang
                       WHERE bk.id_transaksi='$id_transaksi'";
 
             $result = mysqli_query($mysqli, $query);
@@ -177,6 +180,40 @@ if (basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
                   <span class="badge badge-<?php echo $status_class; ?>">
                     <?php echo htmlspecialchars($data['status']); ?>
                   </span>
+                </div>
+              </div>
+              
+              <!-- Informasi Lokasi -->
+              <div class="row mb-3">
+                <div class="col-sm-4"><strong>Lokasi Rak:</strong></div>
+                <div class="col-sm-8">
+                  <?php 
+                  if (!empty($data['nama_rak'])) {
+                    echo htmlspecialchars($data['nama_rak']);
+                    if (!empty($data['lokasi_rak'])) {
+                      echo '<br><small class="text-muted">' . htmlspecialchars($data['lokasi_rak']) . '</small>';
+                    }
+                  } else {
+                    echo '<span class="text-muted">Tidak ditentukan</span>';
+                  }
+                  ?>
+                </div>
+              </div>
+              
+              <div class="row mb-3">
+                <div class="col-sm-4"><strong>Keranjang:</strong></div>
+                <div class="col-sm-8">
+                  <?php 
+                  if (!empty($data['nama_keranjang'])) {
+                    echo htmlspecialchars($data['nama_keranjang']);
+                    if (!empty($data['kondisi_keranjang'])) {
+                      $kondisi_class = $data['kondisi_keranjang'] == 'Baik' ? 'success' : ($data['kondisi_keranjang'] == 'Rusak' ? 'danger' : 'warning');
+                      echo '<br><span class="badge badge-' . $kondisi_class . ' badge-sm">' . htmlspecialchars($data['kondisi_keranjang']) . '</span>';
+                    }
+                  } else {
+                    echo '<span class="text-muted">Tidak ditentukan</span>';
+                  }
+                  ?>
                 </div>
               </div>
               <?php if (!empty($data['tanggal_pengembalian']) || !empty($data['kondisi']) || !empty($data['catatan'])) { ?>

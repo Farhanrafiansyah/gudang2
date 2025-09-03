@@ -110,7 +110,7 @@ function getHariIndonesia($tanggal) {
                 <th class="text-center">No.</th>
                 <th class="text-center">ID Transaksi</th>
                 <th class="text-center">Tanggal</th>
-                <th class="text-center">Serial Number</th> <!-- Tambahan kolom -->
+                <th class="text-center">Serial Number</th> 
                 <th class="text-center">Barang</th>
                 <th class="text-center">Foto</th>
                 <th class="text-center">Jumlah Keluar</th>
@@ -124,10 +124,13 @@ function getHariIndonesia($tanggal) {
               $no = 1;
               $query = mysqli_query($mysqli, "
   SELECT a.id_transaksi, a.tanggal, a.barang AS id_barang, a.jumlah, a.jenis, a.status, a.serial_number,
-         b.nama_barang, b.foto, b.serial_number as barang_serial_number, c.nama_satuan
+         b.nama_barang, b.foto, b.serial_number as barang_serial_number, c.nama_satuan,
+         r.nama_rak, r.lokasi as lokasi_rak, k.nama_keranjang, k.kondisi as kondisi_keranjang
   FROM tbl_barang_keluar AS a
   INNER JOIN tbl_barang AS b ON a.barang = b.id_barang
   INNER JOIN tbl_satuan AS c ON b.satuan = c.id_satuan
+  LEFT JOIN tbl_rak AS r ON a.id_rak = r.id_rak
+  LEFT JOIN tbl_keranjang AS k ON a.id_keranjang = k.id_keranjang
   ORDER BY a.id_transaksi DESC
 ") or die('Ada kesalahan pada query tampil data: ' . mysqli_error($mysqli));
 
